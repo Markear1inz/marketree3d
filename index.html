@@ -2,6 +2,7 @@
 <html lang="ru" data-theme="light">
 <head>
 <meta charset="UTF-8">
+<script>document.documentElement.classList.add('boot-pending');setTimeout(function(){document.documentElement.classList.remove('boot-pending')},4000);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="./favicon.png">
 <link rel="apple-touch-icon" href="./favicon.png">
@@ -369,6 +370,7 @@ html[data-theme="dark"] .legal-block{background:rgba(10,10,10,.6)}
 @media(max-width:640px){#side-notice{right:12px;bottom:12px}}
 
 
+html.boot-pending body{visibility:hidden!important}
 #launch-overlay{position:fixed;inset:0;z-index:9600;display:none;align-items:center;justify-content:center;background:var(--bg-gradient,#111111);opacity:0;transition:opacity .6s ease;padding:18px;overflow-y:auto}
 #launch-overlay.show{opacity:1}
 .launch-timer{display:flex;align-items:flex-start;justify-content:center;gap:8px;margin:18px 0 6px}
@@ -3453,6 +3455,7 @@ paintAllRanges();
   function applyMaintenance(s) {
     const ov = document.getElementById('maintenance-overlay');
     if (!ov) return;
+    if (window.__mtBootReady) { try { window.__mtBootReady('maint'); } catch(e) {} }
     const on = !!(s && s.is_maintenance === true);
     const img = document.getElementById('maintenance-image');
     const txtEl = document.getElementById('maintenance-text');
@@ -3464,10 +3467,13 @@ paintAllRanges();
       }
       const txt = String((s && s.maintenance_text) || '').trim();
       if (txtEl) { txtEl.textContent = txt; txtEl.style.display = txt ? 'block' : 'none'; }
+      ov.style.transition = 'none';
       ov.style.display = 'flex';
+      ov.classList.add('show');
+      void ov.offsetWidth;
+      ov.style.transition = '';
       document.body.style.overflow = 'hidden';
       document.documentElement.style.overflow = 'hidden';
-      requestAnimationFrame(() => ov.classList.add('show'));
     } else {
       ov.classList.remove('show');
       document.body.style.overflow = '';
@@ -4278,10 +4284,13 @@ paintAllRanges();
   }
   function showLaunch() {
     if (!overlay) return;
+    overlay.style.transition = 'none';
     overlay.style.display = 'flex';
+    overlay.classList.add('show');
+    void overlay.offsetWidth;
+    overlay.style.transition = '';
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
-    requestAnimationFrame(() => overlay.classList.add('show'));
     if (launchTimer) clearInterval(launchTimer);
     renderLaunchTimer();
     launchTimer = setInterval(renderLaunchTimer, 250);
@@ -4296,7 +4305,13 @@ paintAllRanges();
     document.documentElement.style.overflow = '';
     setTimeout(() => { if (!launchOn && !overlay.classList.contains('show')) overlay.style.display = 'none'; }, 650);
   }
+  window.__mtGateSeen = window.__mtGateSeen || {};
+  window.__mtBootReady = function(kind) {
+    window.__mtGateSeen[kind] = true;
+    if (window.__mtGateSeen.maint && window.__mtGateSeen.launch) document.documentElement.classList.remove('boot-pending');
+  };
   function applyLaunch(s) {
+    if (window.__mtBootReady) { try { window.__mtBootReady('launch'); } catch(e) {} }
     const on = !!(s && s.is_launch_screen === true);
     const targetRaw = s && s.launch_target;
     const targetMs = targetRaw ? new Date(targetRaw).getTime() : null;
